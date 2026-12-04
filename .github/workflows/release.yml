@@ -437,6 +437,33 @@ jobs:
             packages/**/*.apk
             packages/SHA256SUMS-packages
 
+      # Re-running a tag can leave packages from an earlier run. LuCI i18n
+      # package names carry the build timestamp, so they never overwrite.
+      # Keep only what the current manifest references, plus binaries.
+      - name: Remove stale package assets
+        if: steps.check.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', github.event.inputs.version) }}"
+          REPO="${{ github.repository }}"
+          KEEP="$(awk '{print $2}' packages/SHA256SUMS-packages)"
+          gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' |
+          while IFS= read -r name; do
+            case "$name" in
+              *.ipk|*.apk)
+                if printf '%s\n' "$KEEP" | grep -qxF "$name"; then
+                  continue
+                fi
+                ;;
+              sdk-build-*.log) ;;
+              *) continue ;;
+            esac
+            echo "removing stale asset: $name"
+            gh release delete-asset "$TAG" "$name" --repo "$REPO" --yes
+          done
+
       # Only a release with every SDK leg's packages, the checksum manifest
       # and the binaries is safe for the LuCI updater. Any failed matrix leg
       # leaves it a pre-release, which /releases/latest ignores.
@@ -447,4 +474,4 @@ jobs:
         run: |
           set -eu
           TAG="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', github.event.inputs.version) }}"
-          gh release edit "$TAG" --prerelease=false
+          gh release edit "$TAG" --repo "${{ github.repository }}" --prerelease=false
