@@ -440,9 +440,11 @@ function fetch_with(tool, url, dest) {
 	}
 
 	let detail = first_line(read_file(errfile));
-	if (detail == '')
-		detail = sprintf('%s exited %d', tool == 'wget' ? 'wget' : 'uclient-fetch', rc);
-	last_download_error = detail;
+	if (detail != '')
+		last_download_error = detail;
+	else if (last_download_error == '')
+		last_download_error = sprintf('%s exited %d',
+			tool == 'wget' ? 'wget' : 'uclient-fetch', rc);
 
 	run('rm -f ' + shq(dest) + ' ' + shq(errfile));
 	return false;
