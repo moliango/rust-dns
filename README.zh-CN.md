@@ -9,7 +9,7 @@
 插件化配置、LuCI 管理页面、本地统计 API，以及 Cloudflare 优选 IP 工具。
 
 > **状态**：DNS 核心 MVP 与管理端均已实现并通过测试：UDP/TCP 监听、`sequence` 子集、
-> UDP/TCP/DoT 上游、TTL 缓存、stats 打点、LuCI 七页、OpenWrt 服务包与 Cloudflare 优选。
+> UDP/TCP/DoT 上游、TTL 缓存、stats 打点、LuCI 八页、OpenWrt 服务包与 Cloudflare 优选。
 > DoT/DoH/DoQ 服务端、DoH 上游、IP_PKTINFO、多 worker、ECS/双栈优选和完整 geoip 语义属于后续工作。
 
 ## 功能
@@ -18,8 +18,8 @@
   - UDP / TCP 服务端，`udp://`、`tcp://`、`tls://`（DoT）上游。
   - `sequence` 规则子集：域名/IP matcher、hosts、redirect、白/黑/灰名单、reject、cache、响应修饰。
   - TTL 缓存（命中扣减、lazy TTL、flush）；统计事件写入 `/api/v1`。
-- **LuCI 管理页面（7 页）**
-  - Basic、Rules、Geodata Update、Statistics、Logs、Cloudflare 优选、系统升级。
+- **LuCI 管理页面（8 页）**
+  - Basic、Rules、Geodata Update、Statistics、Logs、Cloudflare 优选、代理设置、系统升级。
   - MosDNS 配置一键导入、CodeMirror YAML 编辑器、规则单条增删。
 - **本地统计/管理 API**
   - `/api/v1/{health,version,stats,history,top,logs,logs/clear,cache/flush}`，仅监听回环。
@@ -41,7 +41,7 @@ rust-dns/                     Rust workspace（Rust 1.100.0，MSRV 1.88）
 ├── crates/rust-dns-stats-api/    /api/v1 collector + HTTP API
 └── crates/rust-dns-cf-optimizer/ Cloudflare 优选、绕过校验、hosts 合并
 openwrt/rust-dns/             OpenWrt 服务包（init、UCI、config.sh、rust-dns.uc、规则）
-luci-app-rust-dns/            LuCI 前端（七页、rpcd、ACL、po、CodeMirror）
+luci-app-rust-dns/            LuCI 前端（八页、rpcd、ACL、po、CodeMirror）
 dev/                          mock API 与本地 stub（不安装）
 dist/                         本地 release 产物（不提交）
 ```
@@ -197,6 +197,7 @@ OpenWrt 上 UCI 是入口，`/etc/init.d/rust-dns` 调用 `config.sh` 生成
 | Statistics | QPS、命中率、Top 域名/客户端、查询日志 |
 | Logs | 日志轮询、级别/关键字过滤、清空 |
 | Cloudflare 优选 | 测速、绕过 OpenClash、结果表、写入 hosts |
+| 代理设置 | GitHub 下载代理前缀，留空直连 |
 | System Upgrade | 检查 GitHub Release、SHA256 校验、安装 ipk/apk、查看日志 |
 
 LuCI 包只包含 UI/rpcd；`/etc/config/rust-dns`、规则、init、`config.sh` 由

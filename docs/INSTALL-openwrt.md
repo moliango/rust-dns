@@ -6,7 +6,7 @@ Release: <https://github.com/moliango/rust-dns/releases/tag/v0.1.8>
 
 - `geo2txt`：geosite/geoip `.dat` 解包工具，供 Geodata Update 使用
 - `rust-dns`：服务包（二进制、init、UCI、规则、更新工具）
-- `luci-app-rust-dns`：LuCI 七页管理界面
+- `luci-app-rust-dns`：LuCI 八页管理界面
 - `luci-i18n-rust-dns-zh-cn`：可选中文翻译
 
 ## 1. 确认 OpenWrt 版本和架构

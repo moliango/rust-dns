@@ -55,6 +55,12 @@ https://gh-proxy.comhttps://api.github.com/repos/...
 所以发布过程中检查更新不会再出现 `release does not provide SHA256SUMS-packages`
 这种半成品错误。
 
+### 新增：代理设置页面
+
+**服务 → Rust DNS → Proxy Settings（代理设置）** 可以填写 GitHub 代理前缀，
+留空即直连。保存后 Geodata Update 和 System Upgrade 共用这个值；
+结尾斜杠可写可不写，非 `http://`/`https://` 开头的值会被忽略。
+
 ## 三、升级到 0.1.8
 
 0.1.8 同时包含 0.1.7 的升级检查修复。旧版本的升级工具无法用新逻辑升级自己，

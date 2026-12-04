@@ -1615,3 +1615,15 @@ msgstr ""
 
 msgid "Upgrade stopped without reporting an exit code. Check the log."
 msgstr ""
+
+msgid "Proxy Settings"
+msgstr ""
+
+msgid "Set the GitHub proxy prefix used for geodata and release package downloads. Leave it blank to connect directly."
+msgstr ""
+
+msgid "URL prefix for GitHub downloads, for example https://gh-proxy.com/. The trailing slash is optional. Leave blank to download directly."
+msgstr ""
+
+msgid "Since 0.1.8 the update check connects to the GitHub API directly; this prefix is only used for downloads."
+msgstr ""
