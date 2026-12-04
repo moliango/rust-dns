@@ -1,15 +1,15 @@
 # rust-dns 0.1.8 发布说明
 
-修复 System Upgrade 页面把**上一次**升级失败的日志当成当前状态的问题：即使之
-后的“检查更新”已经成功，页面仍会显示
+修复 System Upgrade 的两个问题：
 
-```text
-upgrade check failed: failed to download SHA256SUMS-packages
-upgrade failed with code 3
-UPGRADE_EXITED 3
-```
+1. 页面把**上一次**升级失败的日志当成当前状态，检查更新成功后仍显示失败；
+2. `GitHub Proxy` 填 `https://gh-proxy.com`（没有结尾 `/`）时，请求 URL 被拼成
+   `https://gh-proxy.comhttps://api.github.com/...`，升级检查报
+   `Failed to send request: Operation not permitted`。
 
 ## 一、根因
+
+### 1. 旧日志被当成当前状态
 
 `/var/rust-dns/upgrade.log` 是追加/重写的历史日志，只有在真正开始一次升级时
 才会被清空。0.1.7 及更早版本的 `upgrade_status` 会读取日志末尾的
@@ -21,6 +21,24 @@ UPGRADE_EXITED 3
 
 日志里的时间戳（例如 `2026-11-24T09:37:12Z`）就是上次尝试的时间，不是本次。
 
+### 2. 代理前缀缺少结尾斜杠
+
+`github_proxy` 是 URL 前缀，正确用法是：
+
+```text
+https://gh-proxy.com/  +  https://github.com/.../rust-dns_0.1.8-r1_x86_64.ipk
+```
+
+LuCI 的预设值原来是不带斜杠的 `https://gh-proxy.com`，拼出来就是：
+
+```text
+https://gh-proxy.comhttps://api.github.com/repos/...
+```
+
+`uclient-fetch` 无法解析这样的地址，只能报
+`Failed to send request: Operation not permitted`。更麻烦的是，API 本身直连是
+通的，这个代理反而把检查弄坏了。
+
 ## 二、0.1.8 的修复
 
 | # | 修复 |
@@ -28,7 +46,9 @@ UPGRADE_EXITED 3
 | 1 | 比较 `upgrade.log` 与 `upgrade-check.json` 的修改时间：日志比最近一次检查更旧时，不参与当前状态的判断 |
 | 2 | 旧日志仍然显示，用于排查，但标题改为 **Upgrade log (previous run)** / **升级日志（上次运行）** |
 | 3 | 没有新升级、旧日志也已过期时，状态回到 `idle`，不再提示“升级失败” |
-| 4 | 真正的失败仍然会显示：失败日志比最近一次检查新时，状态和退出码照常上报 |
+| 4 | `github_proxy` 自动补结尾 `/`，并拒绝不以 `http://`/`https://` 开头的值 |
+| 5 | `api.github.com` 的请求不再经过代理前缀（Release API 可直连，前缀代理通常不支持它） |
+| 6 | 代理下载失败后回退直连重试，避免坏的代理把本来可用的线路挡住 |
 
 ## 三、升级到 0.1.8
 
@@ -49,10 +69,17 @@ opkg install ./24.10.8_x86_64-24.10.8_luci-app-rust-dns_0.1.8-r1_all.ipk
 文件名按你的 OpenWrt 版本和架构替换，完整清单见
 [`INSTALL-openwrt.md`](INSTALL-openwrt.md)。
 
+如果暂时不升级，也可以先把代理清空或补上斜杠再检查：
+
+```sh
+uci set rust-dns.config.github_proxy='https://gh-proxy.com/'
+uci commit rust-dns
+```
+
 ## 四、验证
 
 ```sh
-# 服务包脚本应为 0.1.8（含 IPv4 重试）
+# 服务包脚本应为 0.1.8（含 IPv4 重试和代理归一化）
 grep -c 'uclient-fetch -q -4' /usr/share/rust-dns/rust-dns.uc   # 1
 
 # 直接跑一次检查，不经过 LuCI

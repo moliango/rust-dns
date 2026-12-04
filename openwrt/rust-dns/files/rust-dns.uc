@@ -450,6 +450,37 @@ function fetch_with(tool, url, dest) {
 	return false;
 }
 
+// The configured GitHub proxy is a URL prefix (for example
+// https://gh-proxy.com/ becomes https://gh-proxy.com/https://github.com/...).
+// Accept it without the trailing slash too; concatenating a bare host and a
+// full URL produced "https://gh-proxy.comhttps://...", which fails in
+// confusing ways.
+function proxy_prefix() {
+	let proxy = trim(opt('github_proxy', ''));
+	if (proxy == '')
+		return null;
+	if (substr(proxy, 0, 8) != 'https://' && substr(proxy, 0, 7) != 'http://')
+		return null;
+	if (substr(proxy, length(proxy) - 1) != '/')
+		proxy += '/';
+	return proxy;
+}
+
+function fetch_stack(url, dest) {
+	// GitHub serves release assets from release-assets.githubusercontent.com,
+	// which can be unreachable over IPv6 while api.github.com works.  Retry
+	// over IPv4, then with busybox wget, before giving up.
+	if (fetch_with('uclient', url, dest))
+		return true;
+	run('sleep 1');
+	if (fetch_with('ipv4', url, dest))
+		return true;
+	run('sleep 1');
+	if (fetch_with('wget', url, dest))
+		return true;
+	return false;
+}
+
 function download(url, dest) {
 	// Local fixtures and offline mirrors use file:// URLs; uclient-fetch does
 	// not speak that scheme.
@@ -460,24 +491,24 @@ function download(url, dest) {
 		return file_size(dest) > 0;
 	}
 
+	// The release API is reachable directly, and URL-prefix proxies commonly
+	// do not handle api.github.com; never send the API request through it.
 	let full = url;
-	let proxy = opt('github_proxy', '');
-	if (proxy != '' && index(url, 'github.com') >= 0)
+	let proxy = (index(url, 'api.github.com') < 0) ? proxy_prefix() : null;
+	if (proxy != null && index(url, 'github.com') >= 0)
 		full = proxy + url;
 
 	last_download_error = '';
 
-	// GitHub serves release assets from release-assets.githubusercontent.com,
-	// which can be unreachable over IPv6 while api.github.com works.  Retry
-	// over IPv4, then with busybox wget, before giving up.
-	if (fetch_with('uclient', full, dest))
+	if (fetch_stack(full, dest))
 		return true;
-	run('sleep 1');
-	if (fetch_with('ipv4', full, dest))
-		return true;
-	run('sleep 1');
-	if (fetch_with('wget', full, dest))
-		return true;
+
+	// A broken or unsupported proxy must not hide a working direct route.
+	if (full != url) {
+		run('sleep 1');
+		if (fetch_stack(url, dest))
+			return true;
+	}
 
 	return false;
 }

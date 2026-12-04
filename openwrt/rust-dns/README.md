@@ -174,7 +174,8 @@ replaces the live files one at a time keeping one generation in `.bak/`.  A
 failed commit or manifest write restores every file it already replaced, so a
 failed update never leaves a mix of old and new data.  `file://` source URLs
 are copied directly (used by offline fixtures); `https://` sources go through
-`uclient-fetch`, optionally behind `github_proxy`.
+`uclient-fetch`, optionally behind `github_proxy` (a URL prefix; the
+trailing slash is optional).
 
 `/var/rust-dns/manifest.json` exposes `geosite` / `geoip` / `adlist` summaries
 (`sha256`, `count`, `bytes` for the primary `*_cn.txt` / `adlist.txt`) plus a

@@ -210,7 +210,7 @@ return view.extend({
 
 		o = s.option(form.Value, 'github_proxy', _('GitHub Proxy'),
 			_('Update data files with GitHub Proxy, leave blank to disable proxy downloads.'));
-		o.value('https://gh-proxy.com', _('https://gh-proxy.com'));
+		o.value('https://gh-proxy.com/', _('https://gh-proxy.com/'));
 		o.rmempty = true;
 		o.default = '';
 
