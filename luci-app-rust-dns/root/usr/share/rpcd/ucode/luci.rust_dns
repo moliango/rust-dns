@@ -2500,10 +2500,23 @@ const methods = {
 				let read = read_json_file(UPGRADE_CHECK_JSON);
 				let parsed = (read.value != null && type(read.value) == 'object') ? read.value : null;
 				let info = stat_safe(UPGRADE_LOG);
+				let check_info = stat_safe(UPGRADE_CHECK_JSON);
 				let tail = read_tail(UPGRADE_LOG, UPGRADE_LOG_TAIL);
 				let exit_code = upgrade_exit_code(tail);
 				let lock_running = upgrade_lock_running();
 				let log_active = upgrade_log_active(15);
+
+				// A log older than the latest check belongs to a previous
+				// attempt. Keep showing it for diagnosis, but do not let its
+				// UPGRADE_EXITED marker describe the current state; otherwise
+				// the page keeps reporting an old failure after a fresh,
+				// successful check.
+				let log_stale = (info != null && info.type == 'file' && info.size > 0 &&
+				                 check_info != null && check_info.type == 'file' &&
+				                 check_info.mtime > info.mtime);
+				if (log_stale)
+					exit_code = null;
+
 				let running = (lock_running || log_active) && exit_code == null;
 				let state;
 				let error = null;
@@ -2517,7 +2530,7 @@ const methods = {
 					if (exit_code !== 0)
 						error = 'Upgrade failed with exit code ' + exit_code + '.';
 				}
-				else if (info != null && info.type == 'file' && info.size > 0) {
+				else if (!log_stale && info != null && info.type == 'file' && info.size > 0) {
 					// No live lock and no marker: an interrupted run. Reporting
 					// "running" here would leave the UI polling forever.
 					state = 'error';
@@ -2531,6 +2544,7 @@ const methods = {
 					state: state,
 					running: (state == 'running'),
 					log_tail: tail,
+					log_stale: log_stale,
 					error: error
 				};
 

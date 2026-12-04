@@ -159,6 +159,14 @@ function applyStatus(res) {
 		el.log.scrollTop = el.log.scrollHeight;
 	}
 
+	/* The log outlives the run that wrote it. Say so when a newer check
+	 * already produced its result, instead of passing the old text off as
+	 * the current state. */
+	if (el.logSummary)
+		el.logSummary.textContent = (res.log_stale === true)
+			? _('Upgrade log (previous run)')
+			: _('Upgrade log');
+
 	updateButtons();
 }
 
@@ -465,8 +473,10 @@ function render() {
 			'font-size: 12px;'
 	});
 
+	el.logSummary = E('summary', {}, _('Upgrade log'));
+
 	el.logDetails = E('details', { style: 'margin-top: 1rem;' }, [
-		E('summary', {}, _('Upgrade log')),
+		el.logSummary,
 		el.log
 	]);
 

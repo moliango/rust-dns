@@ -1608,6 +1608,9 @@ msgstr "Upgrade is still running. Check the log for progress."
 msgid "Upgrade log"
 msgstr "Upgrade log"
 
+msgid "Upgrade log (previous run)"
+msgstr "Upgrade log (previous run)"
+
 msgid "Upgrade now"
 msgstr "Upgrade now"
 

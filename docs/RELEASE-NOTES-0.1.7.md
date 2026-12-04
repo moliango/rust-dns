@@ -1,5 +1,8 @@
 # rust-dns 0.1.7 发布说明
 
+> 0.1.8 修复了页面把上一次升级失败的旧日志当成当前状态的问题，见
+> [`RELEASE-NOTES-0.1.8.md`](RELEASE-NOTES-0.1.8.md)。
+
 修复 System Upgrade 在 Release 资产 CDN 不可达时直接失败的问题：
 
 ```text

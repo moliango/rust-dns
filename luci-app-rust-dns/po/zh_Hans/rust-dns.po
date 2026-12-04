@@ -1623,6 +1623,9 @@ msgstr "升级仍在进行，请查看日志了解进度。"
 msgid "Upgrade log"
 msgstr "升级日志"
 
+msgid "Upgrade log (previous run)"
+msgstr "升级日志（上次运行）"
+
 msgid "Upgrade now"
 msgstr "立即升级"
 
