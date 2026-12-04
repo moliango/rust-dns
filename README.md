@@ -118,7 +118,7 @@ Each release ships four packages:
 Download the files matching your OpenWrt release and package architecture.
 Release filenames are prefixed with the OpenWrt version and target arch to
 avoid collisions, for example
-`24.10.8_x86_64-24.10.8_rust-dns_0.1.6-r1_x86_64.ipk`. Install **geo2txt
+`24.10.8_x86_64-24.10.8_rust-dns_0.1.7-r1_x86_64.ipk`. Install **geo2txt
 first**, then the service package, then LuCI:
 
 ```sh
@@ -137,7 +137,8 @@ dependency (`opkg`/`apk` do not resolve dependencies from local files).
 Upgrades can also be run from LuCI: **Services → Rust DNS → System Upgrade** checks the
 fixed `moliango/rust-dns` GitHub repository, selects only packages matching the
 router's OpenWrt branch and target architecture, and verifies every download
-against the release's `SHA256SUMS-packages` asset.
+against the release's per-asset SHA256 digest (or its
+`SHA256SUMS-packages` asset when the API does not provide one).
 
 The `luci-i18n-rust-dns-*` package is optional (Chinese UI translation).
 
@@ -264,8 +265,8 @@ finish/cancel/error.
 - Release:
 
 ```sh
-git tag v0.1.6
-git push origin v0.1.6
+git tag v0.1.7
+git push origin v0.1.7
 ```
 
 After publishing, copy the release SHA256 back into

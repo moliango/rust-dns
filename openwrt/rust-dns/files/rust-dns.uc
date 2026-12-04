@@ -47,6 +47,7 @@ const SUMS_ASSET = 'SHA256SUMS-packages';
 let lock_held = false;
 let upgrade_lock_held = false;
 let upgrade_marker_written = false;
+let last_download_error = '';
 
 // ---------------------------------------------------------------------------
 // shell / file helpers
@@ -118,6 +119,16 @@ function read_file(path) {
 	catch (e) {
 		return '';
 	}
+}
+
+function first_line(text) {
+	let lines = split(text ?? '', '\n');
+	for (let i = 0; i < length(lines); i++) {
+		let line = trim(lines[i]);
+		if (line != '')
+			return length(line) > 200 ? substr(line, 0, 200) : line;
+	}
+	return '';
 }
 
 function write_file(path, data) {
@@ -406,6 +417,37 @@ function release_upgrade_lock() {
 // download / conversion
 // ---------------------------------------------------------------------------
 
+// One fetch attempt.  uclient-fetch and busybox wget both write a partial
+// file on failure, so a failed attempt removes its output.  The first error
+// line is kept for the check result and the upgrade log.
+function fetch_with(tool, url, dest) {
+	let errfile = dest + '.err';
+	run('rm -f ' + shq(dest) + ' ' + shq(errfile));
+
+	let cmd;
+	if (tool == 'wget')
+		cmd = 'wget -q -T 20 -O ' + shq(dest) + ' ' + shq(url);
+	else if (tool == 'ipv4')
+		cmd = 'uclient-fetch -q -4 -T 20 -O ' + shq(dest) + ' ' + shq(url);
+	else
+		cmd = 'uclient-fetch -q -T 20 -O ' + shq(dest) + ' ' + shq(url);
+	cmd += ' 2> ' + shq(errfile);
+
+	let rc = run(cmd);
+	if (rc == 0 && file_size(dest) > 0) {
+		run('rm -f ' + shq(errfile));
+		return true;
+	}
+
+	let detail = first_line(read_file(errfile));
+	if (detail == '')
+		detail = sprintf('%s exited %d', tool == 'wget' ? 'wget' : 'uclient-fetch', rc);
+	last_download_error = detail;
+
+	run('rm -f ' + shq(dest) + ' ' + shq(errfile));
+	return false;
+}
+
 function download(url, dest) {
 	// Local fixtures and offline mirrors use file:// URLs; uclient-fetch does
 	// not speak that scheme.
@@ -421,9 +463,25 @@ function download(url, dest) {
 	if (proxy != '' && index(url, 'github.com') >= 0)
 		full = proxy + url;
 
-	run('rm -f ' + shq(dest));
-	let rc = run('uclient-fetch -q -T 30 -O ' + shq(dest) + ' ' + shq(full) + ' 2>/dev/null');
-	return rc == 0 && file_size(dest) > 0;
+	last_download_error = '';
+
+	// GitHub serves release assets from release-assets.githubusercontent.com,
+	// which can be unreachable over IPv6 while api.github.com works.  Retry
+	// over IPv4, then with busybox wget, before giving up.
+	if (fetch_with('uclient', full, dest))
+		return true;
+	run('sleep 1');
+	if (fetch_with('ipv4', full, dest))
+		return true;
+	run('sleep 1');
+	if (fetch_with('wget', full, dest))
+		return true;
+
+	return false;
+}
+
+function with_download_reason(message) {
+	return last_download_error != '' ? message + ': ' + last_download_error : message;
 }
 
 // Unpack one tag with geo2txt (the tool shipped by the geo2txt package):
@@ -974,6 +1032,16 @@ function select_packages(release, ctx, latest) {
 					c.url = a.browser_download_url;
 				else
 					c.url = null;
+
+				// The release API reports an asset digest; use it so a
+				// blocked asset CDN does not also block the update check.
+				c.digest = null;
+				if (type(a.digest) == 'string') {
+					let dm = match(a.digest, /^sha256:([0-9a-fA-F]{64})$/);
+					if (dm != null)
+						c.digest = lc(dm[1]);
+				}
+
 				push(groups[names[g]], c);
 				break;
 			}
@@ -1071,7 +1139,7 @@ function build_check() {
 
 	if (!download(RELEASE_API, api_file)) {
 		run('rm -rf ' + shq(tmpdir));
-		return check_fail(result, 'failed to fetch release metadata from GitHub', 3);
+		return check_fail(result, with_download_reason('failed to fetch release metadata from GitHub'), 3);
 	}
 
 	let release = null;
@@ -1097,12 +1165,28 @@ function build_check() {
 		return check_fail(result, selected.error, selected.code);
 	}
 
-	if (!download(selected.sums_url, sums_file)) {
-		run('rm -rf ' + shq(tmpdir));
-		return check_fail(result, 'failed to download ' + SUMS_ASSET, 3);
+	// The release API carries a SHA256 digest for each asset, so the update
+	// check normally needs no asset download at all.  Only fetch the manifest
+	// when a selected asset lacks a digest and an upgrade could run.
+	let need_sums = false;
+	if (result.update_available) {
+		for (let i = 0; i < length(selected.packages); i++) {
+			if (selected.packages[i].digest == null) {
+				need_sums = true;
+				break;
+			}
+		}
 	}
 
-	let sums = parse_checksums(read_file(sums_file));
+	let sums = {};
+	if (need_sums) {
+		if (!download(selected.sums_url, sums_file)) {
+			run('rm -rf ' + shq(tmpdir));
+			return check_fail(result, with_download_reason('failed to download ' + SUMS_ASSET), 3);
+		}
+		sums = parse_checksums(read_file(sums_file));
+	}
+
 	let packages = [];
 	for (let i = 0; i < length(selected.packages); i++) {
 		let p = selected.packages[i];
@@ -1119,11 +1203,18 @@ function build_check() {
 			return check_fail(result, 'asset URL is not HTTPS: ' + p.file, 4);
 		}
 
-		let hash = sums[p.file];
-		if (hash == null || hash == '') {
+		let signed = sums[p.file] ?? null;
+		if (signed != null && p.digest != null && lc(signed) != p.digest) {
+			run('rm -rf ' + shq(tmpdir));
+			return check_fail(result, 'checksum manifest disagrees with release digest for ' + p.file, 4);
+		}
+
+		let hash = p.digest ?? signed;
+		if (result.update_available && (hash == null || hash == '')) {
 			run('rm -rf ' + shq(tmpdir));
 			return check_fail(result, 'missing checksum for ' + p.file, 4);
 		}
+
 		push(packages, {
 			name: p.category == 'i18n' ? 'luci-i18n-rust-dns-' + p.lang : p.category,
 			file: p.file,
@@ -1334,7 +1425,8 @@ function cmd_upgrade() {
 				let dest = staging + '/' + p.file;
 				upgrade_log('downloading ' + p.file);
 				if (!download(p.url, dest)) {
-					upgrade_log('download failed: ' + p.file);
+					upgrade_log('download failed: ' + p.file +
+					            (last_download_error != '' ? ' (' + last_download_error + ')' : ''));
 					code = 3;
 					break;
 				}

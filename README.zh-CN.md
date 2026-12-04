@@ -112,7 +112,7 @@ GitHub Release 会附带 CI 构建好的 OpenWrt 包：
 
 下载与你的 OpenWrt 版本、包架构匹配的文件。Release 文件名带 OpenWrt 版本和
 目标架构前缀以避免重名，例如
-`24.10.8_x86_64-24.10.8_rust-dns_0.1.6-r1_x86_64.ipk`。请先装 **geo2txt**，
+`24.10.8_x86_64-24.10.8_rust-dns_0.1.7-r1_x86_64.ipk`。请先装 **geo2txt**，
 再装服务包，最后装 LuCI：
 
 ```sh
@@ -130,7 +130,8 @@ apk add --allow-untrusted ./25.12.6_*_luci-app-rust-dns-*.apk
 
 也可以从 LuCI 升级：**服务 → Rust DNS → System Upgrade** 只检查固定的
 `moliango/rust-dns` GitHub 仓库，按路由器当前 OpenWrt 分支和目标架构选择包，
-并用 Release 的 `SHA256SUMS-packages` 校验每个下载文件。
+并用 Release 的 SHA256 digest（API 未提供时回退到
+`SHA256SUMS-packages`）校验每个下载文件。
 
 `luci-i18n-rust-dns-*` 是可选的中文界面翻译包。
 
@@ -256,8 +257,8 @@ WAN 接口；直连校验失败时 UI 会警告，必要时可显式暂停 OpenC
 - 发布：
 
 ```sh
-git tag v0.1.6
-git push origin v0.1.6
+git tag v0.1.7
+git push origin v0.1.7
 ```
 
 发布后把 release 的 SHA256 填回 `openwrt/rust-dns/hashes/<arch>.sha256`，

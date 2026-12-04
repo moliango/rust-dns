@@ -1,5 +1,9 @@
 # rust-dns 0.1.6 发布说明
 
+> 0.1.7 修复了 System Upgrade 在 Release 资产 CDN 不可达时报
+> `failed to download SHA256SUMS-packages` 的问题，见
+> [`RELEASE-NOTES-0.1.7.md`](RELEASE-NOTES-0.1.7.md)。
+
 修复 LuCI 页面在关闭标签页时偶尔卡顿的问题：Cloudflare 优选结果不再一次渲染
 全部行，后台标签页也不再继续轮询。DNS 核心与 0.1.5 相同，本版本只改了 LuCI
 前端。

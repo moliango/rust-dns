@@ -47,9 +47,9 @@ target, a tarball with one top-level directory `rust-dns-<version>-<arch>/`
 containing `rust-dns`:
 
 ```
-rust-dns-0.1.6-x86_64.tar.gz
-rust-dns-0.1.6-aarch64.tar.gz
-rust-dns-0.1.6-armv7.tar.gz
+rust-dns-0.1.7-x86_64.tar.gz
+rust-dns-0.1.7-aarch64.tar.gz
+rust-dns-0.1.7-armv7.tar.gz
 ```
 
 The Makefile maps OpenWrt `ARCH` to `x86_64`, `aarch64` or `armv7`, reads
@@ -70,10 +70,10 @@ The same Makefile and conffiles definition are used by both backends:
 
 ```sh
 # opkg (23.05, 24.10)
-opkg install rust-dns_0.1.6-*.ipk
+opkg install rust-dns_0.1.7-*.ipk
 
 # apk (25.12/main)
-apk add --allow-untrusted rust-dns-0.1.6-*.apk
+apk add --allow-untrusted rust-dns-0.1.7-*.apk
 ```
 
 The package does **not** enable the service automatically.  After installing:
@@ -183,7 +183,8 @@ are copied directly (used by offline fixtures); `https://` sources go through
 
 `ucode /usr/share/rust-dns/rust-dns.uc upgrade --check` prints the latest
 GitHub release state as JSON and `upgrade` downloads the matching ipk/apk set,
-verifies it against `SHA256SUMS-packages`, installs it and appends
+verifies it against the asset digest from the release API (or
+`SHA256SUMS-packages` when absent), installs it and appends
 `UPGRADE_EXITED <code>` to `/var/rust-dns/upgrade.log`.  The LuCI System
 Upgrade page drives the same commands.
 
