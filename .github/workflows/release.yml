@@ -220,6 +220,11 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', github.event.inputs.version) }}
           generate_release_notes: true
+          # Publish as a pre-release until the OpenWrt packages and their
+          # SHA256SUMS-packages manifest are attached. /releases/latest skips
+          # pre-releases, so an in-flight release never becomes the answer to
+          # an update check while it is still incomplete.
+          prerelease: true
           body: |
             OpenWrt packages are published with a `SHA256SUMS-packages` manifest used by the
             LuCI upgrade backend. The 0.1.1–0.1.8 release notes are in
@@ -431,3 +436,15 @@ jobs:
             packages/**/*.ipk
             packages/**/*.apk
             packages/SHA256SUMS-packages
+
+      # Only a release with every SDK leg's packages, the checksum manifest
+      # and the binaries is safe for the LuCI updater. Any failed matrix leg
+      # leaves it a pre-release, which /releases/latest ignores.
+      - name: Publish release
+        if: steps.check.outputs.found == 'true' && needs.openwrt.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', github.event.inputs.version) }}"
+          gh release edit "$TAG" --prerelease=false

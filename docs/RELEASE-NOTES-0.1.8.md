@@ -50,6 +50,11 @@ https://gh-proxy.comhttps://api.github.com/repos/...
 | 5 | `api.github.com` 的请求不再经过代理前缀（Release API 可直连，前缀代理通常不支持它） |
 | 6 | 代理下载失败后回退直连重试，避免坏的代理把本来可用的线路挡住 |
 
+发布流程也做了修正：CI 先把 Release 发成**预发行**，等所有 OpenWrt 包和
+`SHA256SUMS-packages` 都上传完才转为正式版。`/releases/latest` 会跳过预发行，
+所以发布过程中检查更新不会再出现 `release does not provide SHA256SUMS-packages`
+这种半成品错误。
+
 ## 三、升级到 0.1.8
 
 0.1.8 同时包含 0.1.7 的升级检查修复。旧版本的升级工具无法用新逻辑升级自己，

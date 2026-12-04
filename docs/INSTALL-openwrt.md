@@ -175,6 +175,7 @@ opkg remove luci-app-rust-dns rust-dns geo2txt
 | `ubus call luci.rust_dns get_stats` 报 `Command failed: Not found`，页面提示 API 不可达 | 0.1.2 的 LuCI 包文件权限为 `0777`，rpcd 会忽略；执行 `chmod 0644 /usr/share/rpcd/ucode/luci.rust_dns && /etc/init.d/rpcd restart`，或升级到 0.1.3 |
 | Cloudflare 优选提示 `Unable to launch the optimizer process.` | 0.1.3 及更早版本把 argv 数组传给 `fs.popen()`，当前 OpenWrt 的 ucode 会返回 `null`；升级到 0.1.4 |
 | 优选结果全是 `Failed`，或大部分是 `Not tested` | 0.1.4 及更早版本只从第一个 Cloudflare 网段取候选，0.1.5 改为全量网段采样。`Not tested` 表示未进入下载测速，不是失败；可在优选页调大 Download tests，透明代理下把 Bypass mode 设为 `mark` |
+| 检查更新报 `release does not provide SHA256SUMS-packages` | 新版发布正在打包，最新 Release 的资产还没传完；等几分钟重试。0.1.8 起 CI 会先把 Release 发成预发行，传完包再转正，检查不会再选中半成品 |
 | 填了 GitHub Proxy 后升级检查报 `Operation not permitted` | 0.1.7 及更早版本把不带结尾 `/` 的代理与完整 URL 直接拼接，生成无效地址；0.1.8 会自动补 `/`，且 API 请求不再走代理。临时可执行 `uci set rust-dns.config.github_proxy=''` 后重试 |
 | 检查更新已成功，页面仍显示旧的升级失败 | 0.1.7 及更早版本把上一次升级日志里的 `UPGRADE_EXITED` 当成当前状态；0.1.8 会区分旧日志并标注“升级日志（上次运行）” |
 | System Upgrade 报 `failed to download SHA256SUMS-packages` | 0.1.6 及更早版本在检查阶段先下载校验和清单，Release 资产 CDN 不可达时就失败。0.1.7 直接使用 GitHub API 返回的 SHA256 digest，并在下载失败时依次重试 IPv4 和 wget，错误信息会带上具体原因；仍失败时可在 Geodata Update 页填写 GitHub Proxy |
