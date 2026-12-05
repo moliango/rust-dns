@@ -1,5 +1,8 @@
 # rust-dns 0.1.8 发布说明
 
+> 0.1.9 修复了与 luci-app-mosdns 的 CodeMirror 文件冲突，见
+> [`RELEASE-NOTES-0.1.9.md`](RELEASE-NOTES-0.1.9.md)。
+
 修复 System Upgrade 的两个问题：
 
 1. 页面把**上一次**升级失败的日志当成当前状态，检查更新成功后仍显示失败；

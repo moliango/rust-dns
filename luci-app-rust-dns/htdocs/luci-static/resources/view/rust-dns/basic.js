@@ -59,7 +59,9 @@ const callImportApply = rpc.declare({
 	expect: { '': {} }
 });
 
-const CODEMIRROR_BASE = '/luci-static/resources/codemirror5';
+/* A private copy of CodeMirror: luci-app-mosdns ships the same files under
+ * codemirror5/, and opkg refuses to install two packages owning one path. */
+const CODEMIRROR_BASE = '/luci-static/resources/codemirror5-rustdns';
 const EDITOR_ELEMENT_ID = 'widget.cbid.rust-dns.config._custom';
 
 let serviceVersion = '';
