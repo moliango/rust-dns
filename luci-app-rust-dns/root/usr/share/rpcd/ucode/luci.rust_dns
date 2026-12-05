@@ -306,11 +306,16 @@ function api_call(endpoint, query, method) {
 	if (query != '')
 		url += '?' + query;
 
-	let cmd = "uclient-fetch -q -O - " +
-		((method == 'POST') ? "--post-data='' " : "") +
-		"'" + url + "'";
+	let post = (method == 'POST') ? "--post-data='' " : "";
+	let res = exec_sys("uclient-fetch -q -O - " + post + "'" + url + "'");
 
-	let res = exec_sys(cmd);
+	if (res.code !== 0) {
+		// Some systems carry a uclient-fetch built against a different
+		// libuclient ("Error relocating ... symbol not found"). busybox wget
+		// has no such dependency and can still reach the loopback API.
+		res = exec_sys("wget -q -O - " + post + "'" + url + "'");
+	}
+
 	if (res.code !== 0)
 		return { error: 'rust-dns admin API unreachable at ' + host + ':' + port };
 

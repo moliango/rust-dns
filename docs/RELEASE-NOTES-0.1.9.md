@@ -1,5 +1,8 @@
 # rust-dns 0.1.9 发布说明
 
+> 0.1.10 修复了 `uclient-fetch` 损坏时 Statistics 报 API 不可达的问题，见
+> [`RELEASE-NOTES-0.1.10.md`](RELEASE-NOTES-0.1.10.md)。
+
 修复在仍装有 `luci-app-mosdns` 的设备上安装 LuCI 包失败的问题：
 
 ```text
